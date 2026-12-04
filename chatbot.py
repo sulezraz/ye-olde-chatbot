@@ -1,6 +1,10 @@
-from rich.pretty import pprint
+
+from functools import partial
+
+from rich.pretty import pprint as rich_pprint
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+pprint = partial(rich_pprint, expand_all=True)
 
 # Load a pretrained language model and prepare text prompts for it.
 class Chatbot:
@@ -15,17 +19,19 @@ class Chatbot:
 bot = Chatbot()
 
 print("\n\n--- Tokenizer ---")
-pprint(bot.tokenizer, expand_all=True)
+pprint(bot.tokenizer)
 
 print("\n\n--- Model ---")
-pprint(bot.model, expand_all=True)
+pprint(bot.model)
 
 encoded = bot.encode_prompt("Hello, how are you?")
 
 print("\n--- Encode Prompt ---")
-pprint(encoded, expand_all=True)
+pprint(encoded)
 
 model = bot.model
-print(model.config)
+print("\n--- model.config ---")
+pprint(model.config)
 
-print(bot.model.config.architectures)
+print("\n--- bot.model.config.architectures ---")
+pprint(bot.model.config.architectures)
