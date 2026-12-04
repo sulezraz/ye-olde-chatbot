@@ -16,22 +16,34 @@ class Chatbot:
         """Tokenize the prompt and return the model inputs as PyTorch tensors."""
         return self.tokenizer(prompt, return_tensors="pt")
 
+
+# --- Set up the chatbot ---
+# Load the tokenizer and pre-trained model.
 bot = Chatbot()
 
+
+# --- Inspect the tokenizer ---
 print("\n\n--- Tokenizer ---")
-pprint(bot.tokenizer)
+pprint(bot.tokenizer) # tokenizer converts text into token IDs.
+
+
+# --- Inspect the model and its configuration ---
+model = bot.model
 
 print("\n\n--- Model ---")
-pprint(bot.model)
+pprint(model)  # Show the model's layers and components.
 
+print("\n--- model.config ---")
+pprint(model.config)  # Show settings such as vocabulary size and number of layers.
+
+print("\n--- model.config.architectures ---")
+pprint(model.config.architectures)  # Show the model class names listed in the config.
+
+
+# --- Encode a sample prompt ---
 encoded = bot.encode_prompt("Hello, how are you?")
 
+# Show the token IDs that represent the prompt.
 print("\n--- Encode Prompt ---")
 pprint(encoded)
 
-model = bot.model
-print("\n--- model.config ---")
-pprint(model.config)
-
-print("\n--- bot.model.config.architectures ---")
-pprint(bot.model.config.architectures)
