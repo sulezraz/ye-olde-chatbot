@@ -23,10 +23,17 @@ def test_chatbot_loads_default_checkpoint_and_architecture(default_bot):
 
 
 # --- PROMPT ENCODING ---
-
 def test_encode_prompt_returns_token_ids_and_attention_mask(default_bot):
     encoded = default_bot.encode_prompt("Hello, how are you?")
     assert "input_ids" in encoded
     assert "attention_mask" in encoded
     assert encoded["input_ids"].shape == (1, 6)       # One prompt, six tokens.
     assert encoded["attention_mask"].shape == (1, 6)  # One mask value per token.
+
+
+# --- PROMPT DECODING ---
+def test_decode_reply_returns_original_text(default_bot):
+    prompt = "Hello, how are you?"
+    encoded = default_bot.encode_prompt(prompt)
+    decoded = default_bot.decode_reply(encoded["input_ids"])
+    assert decoded == [prompt]
