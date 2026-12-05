@@ -2,7 +2,7 @@
 from functools import partial
 
 from rich.pretty import pprint as rich_pprint
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, BatchEncoding
 
 pprint = partial(rich_pprint, expand_all=True)
 
@@ -12,7 +12,7 @@ class Chatbot:
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForCausalLM.from_pretrained(model_name)
 
-    def encode_prompt(self, prompt: str) -> dict:
+    def encode_prompt(self, prompt: str) -> BatchEncoding:
         """Tokenize the prompt and return the model inputs as PyTorch tensors."""
         return self.tokenizer(prompt, return_tensors="pt")
 
@@ -36,7 +36,7 @@ class Chatbot:
         )
 
         prompt_token_count = encoded_prompt["input_ids"].size(1)
-        reply_token_ids = output_token_ids.tolist()[0][prompt_token_count:]
+        reply_token_ids = output_token_ids[0, prompt_token_count:].tolist()
         return self.decode_reply(reply_token_ids)
 
 # --- Set up the chatbot ---
