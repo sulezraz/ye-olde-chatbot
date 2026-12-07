@@ -20,7 +20,7 @@ class Chatbot:
 
     def decode_reply(self, reply_ids: list[int]) -> str:
         """Decode reply token IDs into text, skipping special tokens."""
-        return self.tokenizer.decode(reply_ids, skip_special_tokens=True)
+        return self.tokenizer.decode(reply_ids, skip_special_tokens=True, clean_up_tokenization_spaces=False)
     
     def generate_reply(self, user_prompt: str) -> str:
         """Generate a reply using the current message and any saved chat history."""
@@ -90,7 +90,7 @@ bot = Chatbot()
 
 prompts = [
     "What's your favourite pokemon?",
-    "Where can you find it",
+    "Where can you find it?",
     "Sorry, tell me your favourite pokemon again."
 ]
 
@@ -98,4 +98,3 @@ for user_prompt in prompts:
     reply = bot.generate_reply(user_prompt)
     print(f"\nuser_prompt: {user_prompt}")
     pprint(reply, expand_all=True)
-    print()
