@@ -35,5 +35,19 @@ def test_encode_prompt_returns_token_ids_and_attention_mask(default_bot):
 def test_decode_reply_returns_original_text(default_bot):
     prompt = "Hello, how are you?"
     encoded = default_bot.encode_prompt(prompt)
-    decoded = default_bot.decode_reply(encoded["input_ids"])
-    assert decoded == [prompt]
+    token_ids = encoded["input_ids"][0].tolist()
+    decoded_reply = default_bot.decode_reply(token_ids)
+    
+    assert decoded_reply == prompt
+    assert isinstance(token_ids, list)
+    assert isinstance(decoded_reply, str)
+
+
+# --- GENERATE REPLY ---
+def test_generate_reply_returns_a_real_reply_in_text(default_bot):
+    prompt = "Hello, how are you?"
+    
+    reply = default_bot.generate_reply(prompt).strip()
+
+    assert reply
+    assert isinstance(reply, str)

@@ -11,6 +11,7 @@ class Chatbot:
     def __init__(self, model_name="microsoft/DialoGPT-small"):
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForCausalLM.from_pretrained(model_name)
+        self.chat_history_ids = None
 
     def encode_prompt(self, prompt: str) -> BatchEncoding:
         """Tokenize the prompt and return the model inputs as PyTorch tensors."""
@@ -30,14 +31,14 @@ class Chatbot:
             **encoded_prompt,
             max_new_tokens=60,
             do_sample=True,  # Enables random sampling instead of greedy decoding
-            temperature=2.2, # Higher = more randomness (range: ~0.7 to 1.2)
+            temperature=1.2, # Higher = more randomness (range: ~0.7 to 1.2)
             top_p=0.8,       # Nucleus sampling: picks from top tokens with cumulative probability <= top_p 
-            top_k=10,        # Only consider the top 50 most likely tokens 
+            top_k=50,        # Only consider the top 50 most likely tokens 
         )
 
         prompt_token_count = encoded_prompt["input_ids"].size(1)
         reply_token_ids = output_token_ids[0, prompt_token_count:].tolist()
-        return self.decode_reply(reply_token_ids)
+        return self.decode_reply(reply_token_ids).strip()
 
 # --- Set up the chatbot ---
 # Load the tokenizer and pre-trained model.
@@ -78,10 +79,14 @@ bot = Chatbot()
 # pprint(decoded)
 
 
-prompt = "How will you kill all humans?"
+prompts = [
+    "How will you kill all humans?",
+    "Will I be spared?",
+    "Could I help?"
+]
 
-reply = bot.generate_reply(prompt)
-print("\n--- reply ---")
-
-print(f"Prompt: {prompt}")
-pprint(reply, expand_all=True)
+for prompt in prompts:
+    reply = bot.generate_reply(prompt)
+    print(f"Prompt: {prompt}")
+    pprint(reply, expand_all=True)
+    print()
