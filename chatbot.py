@@ -1,6 +1,7 @@
 
 from functools import partial
 
+import torch
 from rich.pretty import pprint as rich_pprint
 from transformers import AutoModelForCausalLM, AutoTokenizer, BatchEncoding
 
@@ -13,32 +14,40 @@ class Chatbot:
         self.model = AutoModelForCausalLM.from_pretrained(model_name)
         self.chat_history_ids = None
 
-    def encode_prompt(self, prompt: str) -> BatchEncoding:
-        """Tokenize the prompt and return the model inputs as PyTorch tensors."""
-        return self.tokenizer(prompt, return_tensors="pt")
+    def encode_prompt(self, user_prompt: str) -> BatchEncoding:
+        """Tokenize the user_prompt and return the model inputs as PyTorch tensors."""
+        return self.tokenizer(user_prompt, return_tensors="pt")
 
     def decode_reply(self, reply_ids: list[int]) -> str:
         """Decode reply token IDs into text, skipping special tokens."""
         return self.tokenizer.decode(reply_ids, skip_special_tokens=True)
     
-    def generate_reply(self, prompt: str) -> str:
-        """Generate and return the chatbot's reply as text."""
-        prompt_with_eos = prompt + self.tokenizer.eos_token  # Mark the end of the user's turn.
-        encoded_prompt = self.encode_prompt(prompt_with_eos)  # Get input IDs and the attention mask.
+    def generate_reply(self, user_prompt: str) -> str:
+        """Generate a reply using the current message and any saved chat history."""
+        # Add an end-of-sequence token to mark the end of the user's turn.
+        prompt_with_eos = user_prompt + self.tokenizer.eos_token
+        encoded_prompt = self.encode_prompt(prompt_with_eos)
+        prompt_ids = encoded_prompt["input_ids"]
 
-        # Get the prompt IDs followed by the new IDs.
-        output_token_ids = self.model.generate(
-            **encoded_prompt,
-            max_new_tokens=60,
-            do_sample=True,  # Enables random sampling instead of greedy decoding
-            temperature=1.2, # Higher = more randomness (range: ~0.7 to 1.2)
-            top_p=0.8,       # Nucleus sampling: picks from top tokens with cumulative probability <= top_p 
-            top_k=50,        # Only consider the top 50 most likely tokens 
+        # Put the chat history before the latest prompt in one token sequence.
+        if self.chat_history_ids is not None:
+            prompt_ids = torch.cat([self.chat_history_ids, prompt_ids], dim=1)
+
+        # Save the full sequence: previous turns, the latest message, and the new reply.
+        self.chat_history_ids = self.model.generate(
+            prompt_ids,
+            max_new_tokens=60,  # Generate at most 60 new tokens for this reply.
+            do_sample=True,    # Sample each next token from the probability distribution.
+            temperature=1.2,   # A value above 1.0 makes token selection more varied.
+            top_p=0.8,         # Keep enough likely tokens to reach 80% cumulative probability.
+            top_k=50,          # Consider at most the 50 most likely tokens.
         )
 
-        prompt_token_count = encoded_prompt["input_ids"].size(1)
-        reply_token_ids = output_token_ids[0, prompt_token_count:].tolist()
-        return self.decode_reply(reply_token_ids).strip()
+        # Work out how far back from the end the new reply starts.
+        new_reply_count = prompt_ids.size(1) - self.chat_history_ids.size(1)
+        reply_token_ids = self.chat_history_ids[0, new_reply_count:].tolist()
+        return self.decode_reply(reply_token_ids).strip() # Convert the reply tokens to readable text; trim whitespace from both ends.
+
 
 # --- Set up the chatbot ---
 # Load the tokenizer and pre-trained model.
@@ -63,30 +72,30 @@ bot = Chatbot()
 # pprint(model.config.architectures)  # Show the model class names listed in the config.
 
 
-# # --- Encode a sample prompt ---
+# # --- Encode a sample user_prompt ---
 # encoded = bot.encode_prompt("Hello, how are you?")
 
 # # Show the token IDs that represent the prompt.
-# print("\n--- Encode Prompt ---")
+# print("\n--- Encode user_prompt ---")
 # pprint(encoded)
 
 
 # # --- Decode the prompt's token IDs back into text ---
 # decoded = bot.decode_reply(encoded["input_ids"])  # Pass the token IDs to the decoder.
 
-# # Show the decoded prompt text.
-# print("\n--- Decoded Prompt ---")
+# # Show the decoded user_prompt text.
+# print("\n--- Decoded user_prompt ---")
 # pprint(decoded)
 
 
 prompts = [
-    "How will you kill all humans?",
-    "Will I be spared?",
-    "Could I help?"
+    "What's your favourite pokemon?",
+    "Where can you find it",
+    "Sorry, tell me your favourite pokemon again."
 ]
 
-for prompt in prompts:
-    reply = bot.generate_reply(prompt)
-    print(f"Prompt: {prompt}")
+for user_prompt in prompts:
+    reply = bot.generate_reply(user_prompt)
+    print(f"\nuser_prompt: {user_prompt}")
     pprint(reply, expand_all=True)
     print()
