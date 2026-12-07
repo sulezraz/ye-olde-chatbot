@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from chatbot import Chatbot
@@ -44,10 +46,12 @@ def test_decode_reply_returns_original_text(default_bot):
 
 
 # --- GENERATE REPLY ---
-def test_generate_reply_returns_a_real_reply_in_text(default_bot):
+def test_generate_reply_returns_non_empty_text(default_bot):
     prompt = "Hello, how are you?"
-    
     reply = default_bot.generate_reply(prompt).strip()
 
     assert reply
     assert isinstance(reply, str)
+
+    formatted_reply = re.sub(r'[^a-zA-Z0-9]', '', reply)
+    assert len(formatted_reply) > 1 
